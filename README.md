@@ -11,8 +11,6 @@ A full-stack agricultural platform connecting Indian farmers with nearby agricul
 [![PostgreSQL](https://img.shields.io/badge/Database-Neon%20PostgreSQL-4169E1?logo=postgresql&logoColor=white)](./backend/backend/settings.py)
 [![Cloudflare + Render](https://img.shields.io/badge/Deploy-Cloudflare%20%2B%20Render-F38020?logo=cloudflare&logoColor=white)](./project/wrangler.jsonc)
 
----
-
 ## Why This Exists
 
 Small and medium farmers often rely on fragmented word-of-mouth networks to hire seasonal agricultural workers, buy or sell used farming equipment, and navigate nearby mandis or government support. **KRISHIMENTT** brings role-based job matching, equipment inquiries, route planning, and multilingual access (`en`, `mr`, `hi`) into one web platform.
@@ -30,8 +28,6 @@ Small and medium farmers often rely on fragmented word-of-mouth networks to hire
 | **AI Assistant** | Server-side proxy to Google Gemini or OpenAI for farming and platform Q&A | `AIAssistant.tsx`, `/api/ai/chat/` |
 | **Schemes, Prices & i18n** | Government scheme browser, mandi/seed price view, and English (`en`), Marathi (`mr`), and Hindi (`hi`) translations | `/schemes`, `/market-prices`, `project/src/i18n.ts` |
 
----
-
 ## System Architecture
 
 ```mermaid
@@ -45,8 +41,6 @@ flowchart LR
 ```
 
 Requests load the React SPA from Cloudflare Workers Static Assets and send authenticated REST calls to Django on Render, backed by Neon PostgreSQL, Cloudinary media storage, and Resend HTTPS email.
-
----
 
 ## Tech Stack & Free Deployment Stack
 
@@ -72,8 +66,6 @@ Requests load the React SPA from Cloudflare Workers Static Assets and send authe
 | **Email Service** | Resend Free HTTPS API (`resend` SDK, sandbox sender `onboarding@resend.dev`) |
 | **Source Control & Auto-Deploy** | GitHub (`Gaurav-Ah/krishimentt1`, auto-deploys from `main`) |
 
----
-
 ## Important Free-Tier Notes
 
 > [!NOTE]
@@ -81,8 +73,6 @@ Requests load the React SPA from Cloudflare Workers Static Assets and send authe
 
 > [!IMPORTANT]
 > Resend's default `onboarding@resend.dev` sender delivers only to the Resend account owner's verified email until a custom domain is verified in Resend.
-
----
 
 ## API Overview
 
@@ -115,8 +105,6 @@ Requests load the React SPA from Cloudflare Workers Static Assets and send authe
 | `POST` | `/api/ai/chat/` | JWT | AI assistant chat proxy (Gemini / OpenAI) |
 
 </details>
-
----
 
 ## Project Structure
 
@@ -173,8 +161,6 @@ KRISHIMENTT/
 ├── .gitignore
 └── README.md
 ```
-
----
 
 ## Local Development Setup
 
@@ -247,8 +233,6 @@ npm run dev
 | `GEMINI_API_KEY` / `OPENAI_API_KEY` | Backend | Optional | Server-side AI assistant provider key | `replace-with-provider-key` |
 | `VITE_API_URL` | Frontend | Yes | Backend API base URL baked into Vite bundle | `http://localhost:8000/api/` |
 
----
-
 ## Testing, Validation & Known Limitations
 
 ### Verified Commands
@@ -274,8 +258,6 @@ npm run build
 - **Bundle chunk size:** `npm run build` emits a Vite chunk-size warning for `ui-vendor` (~844 kB minified).
 - **Legacy/inactive files:** `TodoPage.tsx` / `TodoViewSet` (not routed in `backend/api/urls.py`), `project/src/bolt-auth-temp/` (unrouted reference files), `kaggle`/`kagglesdk` in `requirements.txt`, and `backend/server.js` are present in the repo but unused by the active Django + React runtime.
 
----
-
 ## Roadmap / Future Scope
 
 - Verify a custom sending domain in Resend and configure a custom domain on Cloudflare Workers / Render.
@@ -283,8 +265,6 @@ npm run build
 - Further split `ui-vendor` (Radix / Lucide / Framer Motion) in `project/vite.config.ts` to eliminate the Vite chunk warning.
 - Add GitHub Actions CI workflows for automated `manage.py test`, `eslint`, and `vite build` checks on pull requests.
 - Add frontend unit tests (Vitest + React Testing Library) and end-to-end tests (Playwright), and wire or remove legacy `Todo` / Express files.
-
----
 
 ## Team & Contributors
 
@@ -294,10 +274,8 @@ Developed at the **Department of Artificial Intelligence & Data Science, K. K. W
 | :--- | :--- | :--- |
 | **Gaurav Ajit Ahire** | Frontend, n8n Automation & Deployment *(Free deployment stack: Cloudflare Workers Static Assets, Render Free, Neon Free PostgreSQL, Cloudinary Free, Resend Free & GitHub)* | [GitHub](https://github.com/Gaurav-Ah) · [Portfolio](https://gauravah.netlify.app/) |
 | **Sushant Jayram Kanchalwad** | Backend & API | [GitHub](https://github.com/Sushant2397) |
-| **Varad Patil** | Documentation, Validation & Testing | — |
-| **Ruchita Chaudhari** | Research & UI/UX | — |
-
----
+| **Varad Patil** | Documentation, Validation & Testing | - |
+| **Ruchita Chaudhari** | Research & UI/UX | - |
 
 ## Contributing, Security & License
 

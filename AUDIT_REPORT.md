@@ -35,12 +35,12 @@ The browser showed the signup form and its expected initial fields. Attempts to 
 
 ## Confirmed defects fixed
 
-- **P1 — job access control:** workers could reach the job viewset's generic update/delete methods for nearby jobs. Non-farmer edits and deletes now return 403; farmer-owned scoping remains in place. Regression test verifies job data remains unchanged.
-- **P1 — application status control:** workers could change their own pending application to `accepted`, bypassing farmer review. Status updates now permit only `accepted → completed`; accept/reject decisions remain on the farmer action endpoint. Regression tests cover denied promotion and valid completion/earning creation.
-- **P2 — application creation role:** generic application creation did not reject a farmer. Only labour accounts can create applications, and the referenced job must be open. Regression test covers farmer rejection.
-- **P2 — Aadhaar privacy:** the demo Aadhaar value was included in the signup payload despite the UI saying verification was simulated. The value is no longer sent to the backend; no Aadhaar verification integration exists.
-- **P2 — market API key and error handling:** removed the hard-coded AGMARK key from active code/comments; page reads `VITE_AGMARK_API_KEY`, reports missing configuration/request failures, and polling handles failures without unhandled rejections.
-- **P2 — false contact success:** the contact form previously closed without sending anything. It now explicitly reports that it is not connected and that no message was sent.
+- **P1 (job access control):** workers could reach the job viewset's generic update/delete methods for nearby jobs. Non-farmer edits and deletes now return 403; farmer-owned scoping remains in place. Regression test verifies job data remains unchanged.
+- **P1 (application status control):** workers could change their own pending application to `accepted`, bypassing farmer review. Status updates now permit only `accepted → completed`; accept/reject decisions remain on the farmer action endpoint. Regression tests cover denied promotion and valid completion/earning creation.
+- **P2 (application creation role):** generic application creation did not reject a farmer. Only labour accounts can create applications, and the referenced job must be open. Regression test covers farmer rejection.
+- **P2 (Aadhaar privacy):** the demo Aadhaar value was included in the signup payload despite the UI saying verification was simulated. The value is no longer sent to the backend; no Aadhaar verification integration exists.
+- **P2 (market API key and error handling):** removed the hard-coded AGMARK key from active code/comments; page reads `VITE_AGMARK_API_KEY`, reports missing configuration/request failures, and polling handles failures without unhandled rejections.
+- **P2 (false contact success):** the contact form previously closed without sending anything. It now explicitly reports that it is not connected and that no message was sent.
 - Registration/job serializer debug output containing submitted personal/job data was removed. Role signup response handling now matches `AuthContext.register()`'s `{ user }` result. Shared Axios use is consistent for equipment uploads, inquiries, notifications and bearer headers.
 
 ## Verification results
@@ -55,7 +55,7 @@ The browser showed the signup form and its expected initial fields. Attempts to 
 
 ## Security notes / remaining work
 
-- **P1 — source credential exposure:** Django settings contained a fixed signing secret and SMTP app password. They were removed from source: Django now reads `DJANGO_SECRET_KEY` and `EMAIL_HOST_PASSWORD`; local DEBUG mode uses a process-local random signing key, while non-debug startup fails closed unless a signing key is configured. No `.env` file or machine environment variable was changed. Previously exposed credentials should be rotated because removing them from the current tree does not remove Git history.
+- **P1 (source credential exposure):** Django settings contained a fixed signing secret and SMTP app password. They were removed from source: Django now reads `DJANGO_SECRET_KEY` and `EMAIL_HOST_PASSWORD`; local DEBUG mode uses a process-local random signing key, while non-debug startup fails closed unless a signing key is configured. No `.env` file or machine environment variable was changed. Previously exposed credentials should be rotated because removing them from the current tree does not remove Git history.
 - Backend settings default `DJANGO_DEBUG` to development mode, retain `CORS_ALLOW_ALL_ORIGINS=True`, and leave `ALLOWED_HOSTS` empty. Set production debug/CORS/hosts explicitly before deployment. Production configuration and `.env` were left untouched. The new process-local debug signing key means existing local JWTs expire after a backend restart and the user must sign in again.
 - JWTs are stored in `localStorage`, which increases token exposure if an XSS vulnerability is introduced. This audit did not migrate the auth/session model.
 - The market key and backend credentials had been present in source history. If active, rotate/revoke them at their providers; removing them from the current working tree does not erase Git history. Provide replacements through local environment configuration, not source control.
