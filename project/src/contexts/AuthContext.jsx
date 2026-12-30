@@ -103,7 +103,7 @@ export const AuthProvider = ({ children }) => {
       // Provide more specific error messages
       if (error.message === 'Failed to fetch' || error.name === 'TypeError') {
         return { 
-          error: 'Cannot connect to server. Please make sure the backend server is running on http://localhost:8000' 
+          error: 'Cannot connect to server. Please check your connection and try again.' 
         };
       }
       
