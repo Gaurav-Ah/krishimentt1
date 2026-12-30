@@ -4,6 +4,7 @@ Django settings for backend project.
 
 import os
 import secrets
+import dj_database_url
 from datetime import timedelta
 from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
@@ -111,9 +112,19 @@ WSGI_APPLICATION = 'backend.wsgi.application'
 
 
 # Database
-# Supports PostgreSQL in production via DB_ENGINE/DB_NAME/DB_USER/DB_PASSWORD/DB_HOST/DB_PORT
-# or SQLite by default for local development.
-if os.environ.get('DB_ENGINE'):
+# Supports Neon PostgreSQL (DATABASE_URL with PgBouncer transaction pooling),
+# explicit DB_ENGINE PostgreSQL configuration, or SQLite fallback for local dev.
+if os.environ.get('DATABASE_URL'):
+    DATABASES = {
+        'default': dj_database_url.parse(
+            os.environ['DATABASE_URL'],
+            conn_max_age=0,
+            ssl_require=True,
+        )
+    }
+    DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
+    DATABASES['default'].setdefault('OPTIONS', {})['prepare_threshold'] = None
+elif os.environ.get('DB_ENGINE'):
     DATABASES = {
         'default': {
             'ENGINE': os.environ['DB_ENGINE'],
@@ -122,7 +133,12 @@ if os.environ.get('DB_ENGINE'):
             'PASSWORD': os.environ.get('DB_PASSWORD', ''),
             'HOST': os.environ.get('DB_HOST', 'localhost'),
             'PORT': os.environ.get('DB_PORT', '5432'),
-            'CONN_MAX_AGE': int(os.environ.get('DB_CONN_MAX_AGE', '60')),
+            'CONN_MAX_AGE': 0,
+            'DISABLE_SERVER_SIDE_CURSORS': True,
+            'OPTIONS': {
+                'sslmode': os.environ.get('DB_SSLMODE', 'require'),
+                'prepare_threshold': None,
+            },
         }
     }
 else:
