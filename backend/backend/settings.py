@@ -58,6 +58,9 @@ ALLOWED_HOSTS = _env_list(
     'DJANGO_ALLOWED_HOSTS',
     ['localhost', '127.0.0.1'] if DEBUG else [],
 )
+_RENDER_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME', '').strip()
+if _RENDER_HOSTNAME and _RENDER_HOSTNAME not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_RENDER_HOSTNAME)
 if not DEBUG and not ALLOWED_HOSTS:
     raise ImproperlyConfigured('DJANGO_ALLOWED_HOSTS must be configured when DEBUG is disabled.')
 
@@ -290,6 +293,7 @@ EMAIL_BACKEND = os.environ.get(
 # Production security headers
 if not DEBUG:
     SECURE_SSL_REDIRECT = _env_bool('DJANGO_SECURE_SSL_REDIRECT', default=True)
+    SECURE_REDIRECT_EXEMPT = [r'^api/health/?$']
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_SECURE_HSTS_SECONDS', '31536000'))
