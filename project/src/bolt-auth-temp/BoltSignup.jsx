@@ -2,9 +2,9 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 // STEP COMPONENTS (your existing ones)
-import { BasicDetailsStep } from "../components/auth/signup/BasicDetailsStep";
-import { AadhaarVerificationStep } from "../components/auth/signup/AadhaarVerificationStep";
-import { ProfileCompletionStep } from "../components/auth/signup/ProfileCompletionStep";
+import { BasicDetailsStep } from "../components/Auth/signup/BasicDetailsStep";
+import { AadhaarVerificationStep } from "../components/Auth/signup/AadhaarVerificationStep";
+import { ProfileCompletionStep } from "../components/Auth/signup/ProfileCompletionStep";
 
 export default function Register() {
   const [step, setStep] = useState(1);
