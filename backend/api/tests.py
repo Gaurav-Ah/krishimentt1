@@ -1,7 +1,8 @@
 from datetime import date, timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from .models import Equipment, Inquiry, Job, JobApplication, LabourEarning, LabourSkill, Notification
@@ -148,6 +149,7 @@ class EquipmentAndInquirySecurityTests(TestCase):
         self.assertEqual(patch_res.status_code, 403)
         self.assertEqual(del_res.status_code, 403)
 
+    @override_settings(RESEND_API_KEY='')
     def test_buy_equipment_validates_email_and_creates_inquiry_and_notification(self):
         bad_res = self.client.post('/api/buy-equipment/', {
             'equipment_id': self.equipment.id,
@@ -180,6 +182,42 @@ class EquipmentAndInquirySecurityTests(TestCase):
         res = self.client.get('/api/inquiries/')
         self.assertEqual(res.status_code, 200)
         self.assertEqual(len(res.data), 0)
+
+    @override_settings(RESEND_API_KEY='re_test_mock_key', RESEND_FROM_EMAIL='KrishiMent <onboarding@resend.dev>')
+    @patch('resend.Emails.send')
+    def test_buy_equipment_sends_escaped_html_and_reply_to_via_resend(self, mock_resend_send):
+        mock_resend_send.return_value = {'id': 'email_123'}
+        res = self.client.post('/api/buy-equipment/', {
+            'equipment_id': self.equipment.id,
+            'buyer_name': '<script>alert(1)</script>',
+            'buyer_email': 'buyer@example.test',
+            'buyer_phone': '9876543210',
+            'message': 'Interested <b>now</b>',
+        }, format='json')
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.data['email_sent'])
+        self.assertEqual(Notification.objects.filter(user=self.seller).count(), 1)
+        mock_resend_send.assert_called_once()
+        payload = mock_resend_send.call_args[0][0]
+        self.assertEqual(payload['to'], [self.seller.email])
+        self.assertEqual(payload['reply_to'], 'buyer@example.test')
+        self.assertIn('&lt;script&gt;alert(1)&lt;/script&gt;', payload['html'])
+        self.assertNotIn('<script>', payload['html'])
+
+    @override_settings(RESEND_API_KEY='re_test_mock_key', RESEND_FROM_EMAIL='KrishiMent <onboarding@resend.dev>')
+    @patch('resend.Emails.send', side_effect=RuntimeError('Resend test-mode restriction'))
+    def test_buy_equipment_preserves_notification_when_resend_fails(self, mock_resend_send):
+        res = self.client.post('/api/buy-equipment/', {
+            'equipment_id': self.equipment.id,
+            'buyer_name': 'Buyer',
+            'buyer_email': 'buyer@example.test',
+            'message': 'Hello',
+        }, format='json')
+        self.assertEqual(res.status_code, 200)
+        self.assertFalse(res.data['email_sent'])
+        self.assertEqual(Inquiry.objects.filter(seller=self.seller).count(), 1)
+        self.assertEqual(Notification.objects.filter(user=self.seller).count(), 1)
+        mock_resend_send.assert_called_once()
 
 
 class HealthSkillsAndEarningsTests(TestCase):

@@ -39,6 +39,10 @@ def _env_list(name: str, default: list[str]) -> list[str]:
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
 OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY', '')
 
+# Transactional email via Resend HTTPS API (fallback to Django EMAIL_BACKEND when unset)
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '').strip()
+RESEND_FROM_EMAIL = os.environ.get('RESEND_FROM_EMAIL', '').strip() or 'KrishiMent <onboarding@resend.dev>'
+
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = _env_bool('DJANGO_DEBUG', default=True)
 
@@ -275,18 +279,11 @@ SIMPLE_JWT = {
 }
 
 
-# Email configuration
-EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
-EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
-EMAIL_USE_TLS = _env_bool('EMAIL_USE_TLS', default=True)
-EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
-EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
-DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER or 'noreply@krishiment.local')
+# Email fallback configuration (used only when RESEND_API_KEY is unset)
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', RESEND_FROM_EMAIL)
 EMAIL_BACKEND = os.environ.get(
     'EMAIL_BACKEND',
-    'django.core.mail.backends.smtp.EmailBackend'
-    if (EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)
-    else 'django.core.mail.backends.console.EmailBackend',
+    'django.core.mail.backends.console.EmailBackend',
 )
 
 

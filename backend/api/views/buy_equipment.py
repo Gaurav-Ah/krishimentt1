@@ -1,6 +1,4 @@
-from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.mail import send_mail
 from django.core.validators import validate_email
 from django.utils.html import escape
 from rest_framework import status
@@ -9,6 +7,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from api.models import Equipment, Inquiry, Notification
+from api.utils.email import send_transactional_email
 
 
 @api_view(['POST'])
@@ -85,13 +84,19 @@ def buy_equipment(request):
     </html>
     """
 
-    send_mail(
+    email_sent = send_transactional_email(
+        to=seller.email,
         subject=f"New inquiry for your equipment: {equipment.title}",
-        message=f"New inquiry for {equipment.title} from {buyer_name} ({buyer_email}): {message}",
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[seller.email],
-        html_message=html_message,
-        fail_silently=True,
+        html=html_message,
+        text=f"New inquiry for {equipment.title} from {buyer_name} ({buyer_email}): {message}",
+        reply_to=buyer_email,
     )
 
-    return Response({'detail': 'Inquiry sent successfully', 'inquiry_id': inquiry.id}, status=status.HTTP_200_OK)
+    return Response(
+        {
+            'detail': 'Inquiry sent successfully',
+            'inquiry_id': inquiry.id,
+            'email_sent': email_sent,
+        },
+        status=status.HTTP_200_OK,
+    )
