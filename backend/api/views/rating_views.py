@@ -81,8 +81,15 @@ class LabourRatingViewSet(viewsets.ModelViewSet):
                 {'error': 'labour_id is required'},
                 status=status.HTTP_400_BAD_REQUEST
             )
+        try:
+            labour_id_int = int(labour_id)
+        except (TypeError, ValueError):
+            return Response(
+                {'error': 'labour_id must be a valid integer'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
-        ratings = LabourRating.objects.filter(labour_id=labour_id)
+        ratings = LabourRating.objects.filter(labour_id=labour_id_int).select_related('farmer', 'labour', 'job_application__job')
         serializer = self.get_serializer(ratings, many=True)
         
         # Calculate average rating

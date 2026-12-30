@@ -19,7 +19,7 @@ export const skillsService = {
   }) => API.post('/labour-skills/', skillData),
 
   // Update a skill
-  updateSkill: (skillId: number, skillData: any) => API.put(`/labour-skills/${skillId}/`, skillData),
+  updateSkill: (skillId: number, skillData: Record<string, unknown>) => API.put(`/labour-skills/${skillId}/`, skillData),
 
   // Delete a skill
   deleteSkill: (skillId: number) => API.delete(`/labour-skills/${skillId}/`),

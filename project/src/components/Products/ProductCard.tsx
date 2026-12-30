@@ -26,7 +26,7 @@ export interface Product {
 interface ProductCardProps {
   product: Product;
   useModal?: boolean; // If true, shows modal; if false, navigates to detail page
-  onAddToComparison?: (product: any) => void;
+  onAddToComparison?: (product: Product) => void;
 }
 
 export function ProductCard({ product, useModal = true, onAddToComparison }: ProductCardProps) {

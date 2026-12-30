@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../Common/ui/dialog';
 import { Button } from '../Common/ui/button';
 import { Badge } from '../Common/ui/badge';
@@ -33,11 +32,9 @@ interface EquipmentComparisonModalProps {
 export function EquipmentComparisonModal({ 
   isOpen, 
   onClose, 
-  onAddToComparison, 
   comparisonList, 
   onRemoveFromComparison 
 }: EquipmentComparisonModalProps) {
-  const [selectedEquipment, setSelectedEquipment] = useState<Equipment | null>(null);
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-IN', {

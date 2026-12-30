@@ -53,7 +53,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
 class EquipmentSerializer(serializers.ModelSerializer):
     seller_name = serializers.SerializerMethodField()
-    seller_rating = serializers.FloatField(source='seller.rating', read_only=True)
+    seller_rating = serializers.SerializerMethodField()
     posted_date = serializers.DateTimeField(format='%Y-%m-%d %H:%M:%S', read_only=True)
     image_url = serializers.SerializerMethodField()
 
@@ -68,6 +68,9 @@ class EquipmentSerializer(serializers.ModelSerializer):
     def get_seller_name(self, obj):
         # Use first_name if available, else fallback to username
         return obj.seller.first_name or obj.seller.username or "Seller"
+
+    def get_seller_rating(self, obj):
+        return getattr(obj.seller, 'rating', None)
 
     def get_image_url(self, obj):
         if obj.image:

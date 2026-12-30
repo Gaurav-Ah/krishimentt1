@@ -17,12 +17,28 @@ class LabourEarningViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         if user.role == 'labour':
-            # Labours can see their own earnings
-            return LabourEarning.objects.filter(labour=user)
+            return LabourEarning.objects.filter(labour=user).select_related('job_application', 'job_application__job')
         elif user.role == 'farmer':
-            # Farmers can see earnings for their jobs
-            return LabourEarning.objects.filter(job_application__job__farmer=user)
+            return LabourEarning.objects.filter(job_application__job__farmer=user).select_related('job_application', 'labour')
         return LabourEarning.objects.none()
+
+    def update(self, request, *args, **kwargs):
+        instance = self.get_object()
+        if request.user.role != 'labour' or instance.labour_id != request.user.id:
+            return Response(
+                {'error': 'You can only update your own earnings'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return super().update(request, *args, **kwargs)
+
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        if request.user.role != 'labour' or instance.labour_id != request.user.id:
+            return Response(
+                {'error': 'You can only delete your own earnings'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return super().destroy(request, *args, **kwargs)
 
     def create(self, request, *args, **kwargs):
         """Create an earning record (typically done automatically when job is completed)"""
@@ -119,13 +135,12 @@ class LabourEarningViewSet(viewsets.ModelViewSet):
 
         # Calculate days worked
         job = application.job
-        days_worked = (job.end_date - job.start_date).days + 1
-        
+        days_worked = max(1, (job.end_date - job.start_date).days + 1)
+
         earning_data = {
-            'job_application': application,
-            'labour': request.user,
+            'job_application': application.id,
             'job_title': job.title,
-            'farmer_name': job.farmer.first_name,
+            'farmer_name': job.farmer.first_name or job.farmer.username,
             'wage_per_day': job.wage_per_day,
             'days_worked': days_worked,
             'job_start_date': job.start_date,
@@ -134,7 +149,7 @@ class LabourEarningViewSet(viewsets.ModelViewSet):
 
         serializer = self.get_serializer(data=earning_data)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        serializer.save(labour=request.user)
 
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 

@@ -3,8 +3,6 @@ import {
   FileText, 
   CreditCard, 
   Users,
-  GraduationCap,
-  Building,
   ArrowRight,
   Zap
 } from 'lucide-react';

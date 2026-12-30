@@ -1,6 +1,4 @@
-import axios from 'axios';
-
-const API_URL = 'http://localhost:8000/api'; // Update with your actual API URL
+import API from './api';
 
 export interface Equipment {
   id: string;
@@ -20,7 +18,7 @@ export interface Equipment {
 
 export const getEquipmentListings = async (): Promise<Equipment[]> => {
   try {
-    const response = await axios.get(`${API_URL}/equipment`);
+    const response = await API.get('/equipment/');
     return response.data;
   } catch (error) {
     console.error('Error fetching equipment listings:', error);
@@ -28,24 +26,9 @@ export const getEquipmentListings = async (): Promise<Equipment[]> => {
   }
 };
 
-export const createEquipmentListing = async (equipment: Omit<Equipment, 'id' | 'postedDate' | 'seller'>): Promise<Equipment> => {
-  try {
-    // Get user info from local storage or auth context
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
-    
-    const newListing = {
-      ...equipment,
-      postedDate: new Date().toISOString(),
-      seller: {
-        name: user.name || 'Anonymous',
-        rating: 4.5, // Default rating
-      },
-    };
-
-    const response = await axios.post(`${API_URL}/equipment`, newListing);
-    return response.data;
-  } catch (error) {
-    console.error('Error creating equipment listing:', error);
-    throw error;
-  }
+export const createEquipmentListing = async (
+  equipment: Omit<Equipment, 'id' | 'postedDate' | 'seller'>
+): Promise<Equipment> => {
+  const response = await API.post('/equipment/', equipment);
+  return response.data;
 };

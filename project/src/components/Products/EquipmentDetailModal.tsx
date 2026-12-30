@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../Common/ui/dialog';
 import { Button } from '../Common/ui/button';
 import { Badge } from '../Common/ui/badge';
-import { MapPin, Calendar, User, Phone, MessageCircle, X, Eye, Plus, BarChart3 } from 'lucide-react';
+import { MapPin, Calendar, User, Phone, Eye, BarChart3 } from 'lucide-react';
 import { ContactSellerModal } from './ContactSellerModal';
 import { ImageGalleryModal } from './ImageGalleryModal';
 import { SellerProfileModal } from './SellerProfileModal';

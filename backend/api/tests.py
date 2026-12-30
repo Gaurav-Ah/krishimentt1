@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from .models import Job, JobApplication, LabourEarning
+from .models import Equipment, Inquiry, Job, JobApplication, LabourEarning, LabourSkill, Notification
 
 
 class JobApplicationAuthorizationTests(TestCase):
@@ -98,3 +98,132 @@ class LoginIdentifierTests(TestCase):
             'username': self.user.username, 'password': 'incorrect-password',
         }, format='json')
         self.assertEqual(response.status_code, 401)
+
+    def test_token_refresh_returns_new_access_token(self):
+        login_res = self.client.post('/api/auth/login/', {
+            'username': self.user.username, 'password': 'Login-Test-Password-82!',
+        }, format='json')
+        refresh_token = login_res.data['refresh']
+        refresh_res = self.client.post('/api/auth/refresh/', {'refresh': refresh_token}, format='json')
+        self.assertEqual(refresh_res.status_code, 200)
+        self.assertIn('access', refresh_res.data)
+
+
+class EquipmentAndInquirySecurityTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.seller = user_model.objects.create_user(
+            username='seller-1', email='seller1@example.test', password='Password-123!',
+            first_name='Seller', phone='9000000010', role='farmer',
+        )
+        self.other_user = user_model.objects.create_user(
+            username='other-1', email='other1@example.test', password='Password-123!',
+            first_name='Other', phone='9000000011', role='farmer',
+        )
+        self.equipment = Equipment.objects.create(
+            title='Tractor 50HP',
+            description='Well maintained tractor',
+            price='450000.00',
+            category='Tractors',
+            condition='Used - Good',
+            location='Pune',
+            seller=self.seller,
+        )
+        self.client = APIClient()
+
+    def test_equipment_categories_and_conditions_accessible(self):
+        cat_res = self.client.get('/api/equipment/categories/')
+        cond_res = self.client.get('/api/equipment/conditions/')
+        self.assertEqual(cat_res.status_code, 200)
+        self.assertIn('categories', cat_res.data)
+        self.assertEqual(cond_res.status_code, 200)
+        self.assertIn('conditions', cond_res.data)
+
+    def test_non_seller_cannot_modify_or_delete_equipment(self):
+        self.client.force_authenticate(self.other_user)
+        patch_res = self.client.patch(
+            f'/api/equipment/{self.equipment.id}/', {'price': '1.00'}, format='json'
+        )
+        del_res = self.client.delete(f'/api/equipment/{self.equipment.id}/')
+        self.assertEqual(patch_res.status_code, 403)
+        self.assertEqual(del_res.status_code, 403)
+
+    def test_buy_equipment_validates_email_and_creates_inquiry_and_notification(self):
+        bad_res = self.client.post('/api/buy-equipment/', {
+            'equipment_id': self.equipment.id,
+            'buyer_name': 'Buyer',
+            'buyer_email': 'not-an-email',
+            'message': 'Interested',
+        }, format='json')
+        self.assertEqual(bad_res.status_code, 400)
+
+        ok_res = self.client.post('/api/buy-equipment/', {
+            'equipment_id': self.equipment.id,
+            'buyer_name': 'Buyer',
+            'buyer_email': 'buyer@example.test',
+            'buyer_phone': '9876543210',
+            'message': 'Please call me',
+        }, format='json')
+        self.assertEqual(ok_res.status_code, 200)
+        self.assertEqual(Inquiry.objects.filter(seller=self.seller).count(), 1)
+        self.assertEqual(Notification.objects.filter(user=self.seller).count(), 1)
+
+    def test_other_user_cannot_read_seller_inquiries(self):
+        Inquiry.objects.create(
+            equipment=self.equipment,
+            seller=self.seller,
+            buyer_name='Buyer',
+            buyer_email='buyer@example.test',
+            message='Hi',
+        )
+        self.client.force_authenticate(self.other_user)
+        res = self.client.get('/api/inquiries/')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(len(res.data), 0)
+
+
+class HealthSkillsAndEarningsTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.farmer = user_model.objects.create_user(
+            username='farmer-h', email='farmerh@example.test', password='Password-123!',
+            first_name='FarmerH', phone='9000000020', role='farmer',
+        )
+        self.labour = user_model.objects.create_user(
+            username='labour-h', email='labourh@example.test', password='Password-123!',
+            first_name='LabourH', phone='9000000021', role='labour',
+        )
+        self.client = APIClient()
+
+    def test_health_endpoint_returns_ok(self):
+        res = self.client.get('/api/health/')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data['status'], 'ok')
+
+    def test_labour_can_create_and_list_skills(self):
+        self.client.force_authenticate(self.labour)
+        res = self.client.post('/api/labour-skills/', {
+            'skill_name': 'Tractor Driving',
+            'category': 'machinery',
+            'experience_level': 'advanced',
+            'years_of_experience': 4,
+        }, format='json')
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(LabourSkill.objects.filter(labour=self.labour).count(), 1)
+
+    def test_create_earning_from_completed_job_endpoint(self):
+        start = date.today()
+        end = start + timedelta(days=2)
+        job = Job.objects.create(
+            farmer=self.farmer, title='Sowing', description='Sowing wheat',
+            category='planting', wage_per_day='600', duration_days=3,
+            required_workers=1, start_date=start, end_date=end,
+            address='Nashik', latitude='19.997500', longitude='73.789800',
+        )
+        app = JobApplication.objects.create(job=job, labour=self.labour, status='completed')
+        self.client.force_authenticate(self.labour)
+        res = self.client.post('/api/labour-earnings/create_from_job/', {
+            'job_application_id': app.id,
+        }, format='json')
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(float(res.data['total_amount']), 1800.0)

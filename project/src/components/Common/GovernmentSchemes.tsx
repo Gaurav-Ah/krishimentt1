@@ -11,9 +11,7 @@ import {
   ArrowRight,
   CheckCircle,
   Clock,
-  Users,
-  ChevronDown,
-  ChevronUp
+  Users
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -27,12 +25,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { fetchSchemes } from '@/services/schemeService';
 import { Scheme as SchemeType } from '@/services/schemeService';
 
 // Import icon components from lucide-react
-const iconComponents: { [key: string]: any } = {
+const iconComponents: Record<string, React.ComponentType<{ className?: string }>> = {
   Sprout,
   Heart,
   Briefcase,
@@ -52,7 +50,6 @@ const GovernmentSchemes = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<string>('relevance');
-  const [expandedCard, setExpandedCard] = useState<number | null>(null);
   const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
   const [selectedScheme, setSelectedScheme] = useState<SchemeType | null>(null);
   const [schemes, setSchemes] = useState<SchemeType[]>([]);
@@ -95,6 +92,7 @@ const GovernmentSchemes = () => {
   useEffect(() => {
     setPage(1);
     fetchSchemesData(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchQuery, selectedCategory, sortBy]);
 
   // Load more schemes
@@ -102,6 +100,7 @@ const GovernmentSchemes = () => {
     if (page > 1) {
       fetchSchemesData();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
 
   // Load more schemes

@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { jobService } from '../services/jobService';
 import LeafletMap from '../components/Common/LeafletMap';
-import { MapPin, Users, Calendar, DollarSign, Clock, Briefcase, Filter } from 'lucide-react';
+import { MapPin, Users, Calendar, Clock, Briefcase, Filter } from 'lucide-react';
 
 const JobListingPage = () => {
   const { t } = useTranslation();
@@ -79,21 +79,24 @@ const JobListingPage = () => {
       try {
         contactPhone = prompt(t('Enter contact phone (optional). Leave empty to use profile phone:' )) || undefined;
         contactName = prompt(t('Enter contact name (optional):')) || undefined;
-      } catch {}
+      } catch {
+        // Ignore prompt cancellation errors
+      }
       
       await jobService.applyForJob(jobId, message, contactPhone, contactName);
       
       // Reload jobs to update application status
       await loadJobs(userLocation?.lat, userLocation?.lng);
       alert(t('Application submitted successfully!'));
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error applying for job:', error);
       
       // Extract error message from response
       let errorMessage = t('Failed to apply for job. Please try again.');
       
-      if (error?.response?.data) {
-        const errorData = error.response.data;
+      const axiosErr = error as { response?: { data?: { error?: string; detail?: string; message?: string } | string } };
+      if (axiosErr?.response?.data) {
+        const errorData = axiosErr.response.data;
         if (errorData.error) {
           errorMessage = errorData.error;
         } else if (errorData.detail) {
@@ -185,8 +188,8 @@ const JobListingPage = () => {
             zoom={12}
             height="400px"
             points={jobs
-              .filter((j: any) => j.latitude && j.longitude)
-              .map((j: any) => ({
+              .filter((j: { latitude?: number | string; longitude?: number | string }) => j.latitude && j.longitude)
+              .map((j: { id: number | string; latitude?: number | string; longitude?: number | string; title: string; address?: string; distance_from_user?: number }) => ({
                 id: j.id,
                 lat: Number(j.latitude),
                 lng: Number(j.longitude),

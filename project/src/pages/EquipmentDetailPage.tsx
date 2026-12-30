@@ -44,7 +44,7 @@ export default function EquipmentDetailPage() {
         const equipmentList = response.data;
         
         // Find the equipment with the matching ID
-        const foundEquipment = equipmentList.find((item: any) => item.id.toString() === id);
+        const foundEquipment = equipmentList.find((item: { id: number | string }) => item.id.toString() === id);
         
         if (foundEquipment) {
           const equipmentData: Equipment = {

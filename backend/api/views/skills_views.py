@@ -21,8 +21,11 @@ class LabourSkillViewSet(viewsets.ModelViewSet):
             # Farmers can see skills of all labours (for hiring purposes)
             labour_id = self.request.query_params.get('labour_id')
             if labour_id:
-                return LabourSkill.objects.filter(labour_id=labour_id)
-            return LabourSkill.objects.all()
+                try:
+                    return LabourSkill.objects.filter(labour_id=int(labour_id)).select_related('labour')
+                except (TypeError, ValueError):
+                    return LabourSkill.objects.none()
+            return LabourSkill.objects.select_related('labour').all()
         return LabourSkill.objects.none()
 
     def create(self, request, *args, **kwargs):

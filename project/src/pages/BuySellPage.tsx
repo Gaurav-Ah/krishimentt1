@@ -73,7 +73,19 @@ export default function BuySellPage() {
       try {
         setIsLoading(true);
         const response = await fetchEquipment();
-        const listings = response.data.map((item: any) => ({
+        const listings = response.data.map((item: {
+          id: number | string;
+          title: string;
+          description: string;
+          price: string | number;
+          category: Equipment['category'];
+          condition: Equipment['condition'];
+          location: string;
+          image_url?: string | null;
+          posted_date: string;
+          seller_name?: string;
+          seller_rating?: number;
+        }) => ({
           id: item.id.toString(),
           title: item.title,
           description: item.description,

@@ -4,8 +4,7 @@ import { Button } from '../Common/ui/button';
 import { Input } from '../Common/ui/input';
 import { Textarea } from '../Common/ui/textarea';
 import { Label } from '../Common/ui/label';
-import { X, Phone, Mail, MessageCircle, User } from 'lucide-react';
-import { createInquiry } from '../../services/inquiryService';
+import { X, Phone, Mail, MessageCircle } from 'lucide-react';
 import { buyEquipment } from '../../services/inquiryService';
 
 interface Seller {
@@ -89,9 +88,10 @@ export function ContactSellerModal({ equipment, isOpen, onClose }: ContactSeller
     alert('Your inquiry has been sent. The seller will contact you soon.');
     onClose();
     setInquiryData({ name: '', email: '', phone: '', message: '' });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Failed to send inquiry:', error);
-    alert(error?.message || 'Failed to send inquiry. Please try again.');
+    const msg = error instanceof Error ? error.message : 'Failed to send inquiry. Please try again.';
+    alert(msg);
   } finally {
     setIsSubmitting(false);
   }

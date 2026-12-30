@@ -85,11 +85,11 @@ class JobViewSet(viewsets.ModelViewSet):
             
         user = self.request.user
         if user.role == 'farmer':
-            return Job.objects.filter(farmer=user)
+            return Job.objects.filter(farmer=user).select_related('farmer').prefetch_related('applications')
         elif user.role == 'labour':
             # Return jobs that labour can see (within their area)
             if user.latitude and user.longitude:
-                jobs = Job.objects.filter(status='open')
+                jobs = Job.objects.filter(status='open').select_related('farmer')
                 nearby_jobs = []
                 for job in jobs:
                     distance = calculate_distance(
@@ -98,7 +98,7 @@ class JobViewSet(viewsets.ModelViewSet):
                     )
                     if distance <= float(job.radius_km):
                         nearby_jobs.append(job.id)
-                return Job.objects.filter(id__in=nearby_jobs)
+                return Job.objects.filter(id__in=nearby_jobs).select_related('farmer').prefetch_related('applications')
             return Job.objects.none()
         return Job.objects.none()
     
@@ -140,11 +140,17 @@ class JobViewSet(viewsets.ModelViewSet):
     def update(self, request, *args, **kwargs):
         if request.user.role != 'farmer':
             raise PermissionDenied('Only farmers can edit jobs.')
+        job = self.get_object()
+        if job.farmer_id != request.user.id:
+            raise PermissionDenied('You can only edit your own jobs.')
         return super().update(request, *args, **kwargs)
 
     def destroy(self, request, *args, **kwargs):
         if request.user.role != 'farmer':
             raise PermissionDenied('Only farmers can delete jobs.')
+        job = self.get_object()
+        if job.farmer_id != request.user.id:
+            raise PermissionDenied('You can only delete your own jobs.')
         return super().destroy(request, *args, **kwargs)
     
     @action(detail=True, methods=['post'])
@@ -514,10 +520,10 @@ class JobApplicationViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if user.role == 'farmer':
             # Farmers can see applications for their jobs
-            return JobApplication.objects.filter(job__farmer=user)
+            return JobApplication.objects.filter(job__farmer=user).select_related('job', 'job__farmer', 'labour')
         elif user.role == 'labour':
             # Labours can see their own applications
-            return JobApplication.objects.filter(labour=user)
+            return JobApplication.objects.filter(labour=user).select_related('job', 'job__farmer', 'labour')
         return JobApplication.objects.none()
 
     def update(self, request, *args, **kwargs):

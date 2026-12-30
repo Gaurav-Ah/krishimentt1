@@ -13,7 +13,7 @@ export const earningsService = {
     API.post('/labour-earnings/create_from_job/', { job_application_id: jobApplicationId }),
 
   // Update an earning record
-  updateEarning: (earningId: number, earningData: any) =>
+  updateEarning: (earningId: number, earningData: Record<string, unknown>) =>
     API.put(`/labour-earnings/${earningId}/`, earningData),
 
   // Get a specific earning
