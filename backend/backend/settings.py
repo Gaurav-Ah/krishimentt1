@@ -4,6 +4,7 @@ Django settings for backend project.
 
 import os
 import secrets
+import sys
 import dj_database_url
 from datetime import timedelta
 from pathlib import Path
@@ -114,7 +115,9 @@ WSGI_APPLICATION = 'backend.wsgi.application'
 # Database
 # Supports Neon PostgreSQL (DATABASE_URL with PgBouncer transaction pooling),
 # explicit DB_ENGINE PostgreSQL configuration, or SQLite fallback for local dev.
-if os.environ.get('DATABASE_URL'):
+_RUNNING_TESTS = len(sys.argv) > 1 and sys.argv[1] == 'test'
+
+if os.environ.get('DATABASE_URL') and not _RUNNING_TESTS:
     DATABASES = {
         'default': dj_database_url.parse(
             os.environ['DATABASE_URL'],
@@ -124,7 +127,7 @@ if os.environ.get('DATABASE_URL'):
     }
     DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
     DATABASES['default'].setdefault('OPTIONS', {})['prepare_threshold'] = None
-elif os.environ.get('DB_ENGINE'):
+elif os.environ.get('DB_ENGINE') and not _RUNNING_TESTS:
     DATABASES = {
         'default': {
             'ENGINE': os.environ['DB_ENGINE'],
@@ -172,9 +175,34 @@ _STATIC_DIR = BASE_DIR / 'static'
 STATICFILES_DIRS = [_STATIC_DIR] if _STATIC_DIR.exists() else []
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+CLOUDINARY_CLOUD_NAME = os.environ.get('CLOUDINARY_CLOUD_NAME', '').strip()
+CLOUDINARY_API_KEY = os.environ.get('CLOUDINARY_API_KEY', '').strip()
+CLOUDINARY_API_SECRET = os.environ.get('CLOUDINARY_API_SECRET', '').strip()
+_USE_CLOUDINARY = bool(CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET)
+
+if _USE_CLOUDINARY:
+    import cloudinary
+
+    CLOUDINARY_STORAGE = {
+        'CLOUD_NAME': CLOUDINARY_CLOUD_NAME,
+        'API_KEY': CLOUDINARY_API_KEY,
+        'API_SECRET': CLOUDINARY_API_SECRET,
+        'SECURE': True,
+    }
+    cloudinary.config(
+        cloud_name=CLOUDINARY_CLOUD_NAME,
+        api_key=CLOUDINARY_API_KEY,
+        api_secret=CLOUDINARY_API_SECRET,
+        secure=True,
+    )
+
 STORAGES = {
     'default': {
-        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        'BACKEND': (
+            'cloudinary_storage.storage.MediaCloudinaryStorage'
+            if _USE_CLOUDINARY
+            else 'django.core.files.storage.FileSystemStorage'
+        ),
     },
     'staticfiles': {
         'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',

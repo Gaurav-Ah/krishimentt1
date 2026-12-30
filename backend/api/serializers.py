@@ -74,8 +74,11 @@ class EquipmentSerializer(serializers.ModelSerializer):
 
     def get_image_url(self, obj):
         if obj.image:
+            url = obj.image.url
+            if url.startswith(('http://', 'https://')):
+                return url
             request = self.context.get('request')
-            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
+            return request.build_absolute_uri(url) if request else url
         return None
 
     def create(self, validated_data):
